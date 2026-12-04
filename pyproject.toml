@@ -1,0 +1,38 @@
+[project]
+name = "ml-liveness-detection-engine"
+version = "0.1.0"
+requires-python = ">=3.14.10"
+dependencies = [
+    "celery>=5.7.0",
+    "numpy>=2.5.5",
+    "opencv-python-headless>=4.8.0",
+    "pillow>=10.0.0",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "pymysql>=1.2.4",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0",
+    "requests>=2.34.2",
+    "sqlalchemy>=2.1.9",
+    "torch>=2.15.0",
+    "torchvision>=0.29.2",
+]
+
+[dependency-groups]
+lint = [
+    "ruff>=0.17.6",
+]
+test = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["."]
+norecursedirs = [".venv", "reference", ".git"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = ["reference"]

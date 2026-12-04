@@ -1,0 +1,21 @@
+{
+    // Enable Pylint linting alongside Ruff
+    "pylint.enabled": true,
+    // Configure Ruff
+    "ruff.enable": true,
+    "ruff.lint.enable": true,
+    // Set Python-specific formatting and save actions
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.organizeImports.isort": "explicit",
+            "source.fixAll.ruff": "explicit"
+        }
+    },
+    // Ensure isort uses the Black profile to match Ruff
+    "isort.args": [
+        "--profile",
+        "black"
+    ]
+}
