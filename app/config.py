@@ -57,10 +57,30 @@ class Settings(BaseSettings):
         default=10,
         validation_alias=AliasChoices("DEFAULT_NUM_FRAME_SAMPLES", "NUM_FRAME_SAMPLES"),
     )
-    DEFAULT_THRESHOLD: float = 50.0
-    INPUT_SIZE: int = 800
-    BATCH_SIZE: int = 8
+    DEFAULT_THRESHOLD: float = 50.0  # liveness percentage (0-100) needed for is_live
+    INPUT_SIZE: int = 800  # the models were trained at 800x800; do not change without retraining
+    # Frames per forward pass. 1 is fastest on CPU (measured: batch 8 is ~10% slower); raise on GPU.
+    BATCH_SIZE: int = 1
     DEVICE: str = "cpu"
+    # CPU threads per worker process for PyTorch (0 = PyTorch default: all cores). With several
+    # worker processes set this to cores / CELERY_WORKER_CONCURRENCY so they do not oversubscribe.
+    TORCH_NUM_THREADS: int = 0
+    # Average each frame with its mirror image (deterministic, doubles inference time).
+    FLIP_TTA: bool = False
+
+    # Inputs: file paths in the payload must be inside one of these folders (comma separated).
+    # Empty means SHARED_DATA_DIR only. Add the backend's FILE_STORAGE roots when it shares disks.
+    ALLOWED_INPUT_ROOTS: str = ""
+    MAX_INPUT_BYTES: int = 200 * 1024 * 1024
+    DOWNLOAD_TIMEOUT_SECONDS: float = 30.0
+
+    def allowed_input_roots(self) -> list[Path]:
+        raw = [p.strip() for p in self.ALLOWED_INPUT_ROOTS.split(",") if p.strip()] or [self.SHARED_DATA_DIR]
+        return [Path(p).expanduser().resolve() for p in raw]
+
+    def models_path(self) -> Path:
+        path = Path(self.MODELS_DIR).expanduser()
+        return path if path.is_absolute() else PROJECT_ROOT / path
 
 
 settings = Settings()

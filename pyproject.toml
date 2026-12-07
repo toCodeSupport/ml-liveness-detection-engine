@@ -35,4 +35,5 @@ norecursedirs = [".venv", "reference", ".git"]
 [tool.ruff]
 line-length = 120
 target-version = "py314"
-extend-exclude = ["reference"]
+# app/liveness/backbones is copied unchanged from the legacy engine to keep weight keys matching.
+extend-exclude = ["reference", "app/liveness/backbones"]

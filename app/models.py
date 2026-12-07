@@ -1,5 +1,9 @@
 """SQLAlchemy ORM models for Orchestrator database tables."""
 
+# Forward references (Job -> JobAttempt) need deferred annotations below Python 3.14,
+# e.g. when running locally on Intel macOS, where PyTorch stops at Python 3.12.
+from __future__ import annotations
+
 import uuid
 from datetime import UTC, datetime
 from typing import Any
