@@ -136,6 +136,8 @@ Driven by environment variables managed with Pydantic:
 | `CELERY_WORKER_CONCURRENCY` | Number of worker processes | `1` |
 | `DATABASE_URL` | SQLAlchemy MySQL connection string | `mysql+pymysql://...` |
 | `MODELS_DIR` | Directory for model artifacts | `models` |
+| `MODELS_AUTO_DOWNLOAD` | Download the models in `models/release.json` when a worker starts | `true` |
+| `MODELS_URL` | Presigned S3 URL of the archive in `models/release.json` (only until installed) | empty |
 | `DEVICE` | Target hardware device (`cuda:0`, `mps`, `cpu`) | `cpu` |
 | `DEFAULT_NUM_FRAME_SAMPLES` | Default number of frames to sample | `10` |
 | `DEFAULT_THRESHOLD` | Default classification threshold | `50.0` |
@@ -144,6 +146,39 @@ Driven by environment variables managed with Pydantic:
 | `TEMP_DIR` | Temporary scratch folder for decoded media | `/tmp/liveness_detection_engine` |
 
 ---
+
+## Models
+
+The two trained weight files (`densenet121_focal_model_epoch_best.pth`,
+`se_resnext50_focal_model_epoch_best.pth`, about 125 MB) are not in git. They are uploaded as one
+archive to a private S3 bucket, and `models/release.json` (committed) names the version, the
+archive and its SHA-256. See `models/README.md` for where they come from.
+
+**Getting them.** Ask for a presigned URL of the archive (anyone with read access to the bucket
+can make one: `just presign-models models-v1 s3://<bucket>/liveness`), then either run
+
+    just models '<presigned URL>'
+
+or put it in `.env` as `MODELS_URL='<presigned URL>'` and start a worker: when `models/` does
+not hold the version in `release.json`, the worker downloads and installs it before taking jobs
+(`MODELS_AUTO_DOWNLOAD=true`). Later starts skip the download and no longer need the URL. No AWS
+credentials are needed on the machine; the URL carries its own signature and is never logged.
+Keep the single quotes: the URL contains `&`.
+
+- **Slow or unstable network:** the download resumes. A dropped connection is retried from the
+  byte it stopped at, and an interrupted run continues `models/.download/*.part` the next time.
+  If the link expires halfway (HTTP 403), run again with a fresh link: it continues where it stopped.
+- The archive is checked against its size and SHA-256 before it is unpacked; a corrupt one is
+  deleted. A link to a different file is refused before anything is downloaded.
+- A `models/` folder that already has both files at the listed sizes is used as is.
+
+**Publishing new models** (a new version; never overwrite the archive of an existing one):
+
+    just package-models models-v2                        # dist/liveness-models-v2.tar.gz + models/release.json
+    just upload-models models-v2 s3://<bucket>/liveness  # needs AWS credentials that can write there
+    git add models/release.json && git commit            # only after the upload
+
+Rolling back is reverting `models/release.json`; the old archive stays in the bucket.
 
 ## Local Development & Testing Commands
 

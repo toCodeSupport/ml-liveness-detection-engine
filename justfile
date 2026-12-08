@@ -18,6 +18,23 @@ sync:
 sync-dev:
     uv sync --all-groups
 
+# Download the model files from a presigned S3 URL (default: MODELS_URL); resumes an interrupted download.
+# Needs only requests and pydantic-settings, not the engine's packages, so it works on any machine.
+models url="":
+    uv run --no-project --python 3.12 --with requests --with pydantic-settings --with python-dotenv python -m app.model_store download --url {{quote(url)}}
+
+# Build the model archive for a new version and update models/release.json (e.g. just package-models models-v2)
+package-models version:
+    uv run --no-project --python 3.12 --with requests --with pydantic-settings --with python-dotenv python -m app.model_store package --version {{version}}
+
+# Upload the archive built by package-models (e.g. just upload-models models-v2 s3://my-bucket/liveness)
+upload-models version s3_folder:
+    aws s3 cp dist/liveness-{{version}}.tar.gz {{s3_folder}}/liveness-{{version}}.tar.gz
+
+# Print a presigned download URL for a version (seconds valid; 7 days at most)
+presign-models version s3_folder expires="86400":
+    aws s3 presign {{s3_folder}}/liveness-{{version}}.tar.gz --expires-in {{expires}}
+
 # ------------------------------------------------------------------------------
 # Celery Worker
 # ------------------------------------------------------------------------------

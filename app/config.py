@@ -53,6 +53,12 @@ class Settings(BaseSettings):
 
     # Model & Inference Settings
     MODELS_DIR: str = "models"
+    # Download the models in models/release.json when a worker starts and models/ does not hold
+    # that version yet (resumable; see app/model_store.py).
+    MODELS_AUTO_DOWNLOAD: bool = True
+    # Presigned S3 URL of the model archive named in models/release.json. Only needed until the
+    # models are installed; it expires, so get a fresh one for each new machine.
+    MODELS_URL: str = ""
     DEFAULT_NUM_FRAME_SAMPLES: int = Field(
         default=10,
         validation_alias=AliasChoices("DEFAULT_NUM_FRAME_SAMPLES", "NUM_FRAME_SAMPLES"),

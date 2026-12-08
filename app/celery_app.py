@@ -3,7 +3,7 @@
 import logging
 
 from celery import Celery
-from celery.signals import worker_process_init
+from celery.signals import worker_init, worker_process_init
 
 from app.config import settings
 
@@ -34,6 +34,20 @@ celery_app.conf.update(
     enable_utc=True,
     worker_concurrency=settings.CELERY_WORKER_CONCURRENCY,
 )
+
+
+@worker_init.connect
+def _download_models(**_kwargs) -> None:
+    """Fetch the models once, in the main worker process before it starts its children."""
+    if not settings.MODELS_AUTO_DOWNLOAD:
+        return
+    from app.model_store import ModelDownloadError, ensure_models
+
+    try:
+        ensure_models(settings.models_path(), settings.MODELS_URL)
+    except ModelDownloadError as exc:
+        logger.critical("Model download failed: %s", exc)
+        raise SystemExit(f"Model download failed: {exc} (or set MODELS_AUTO_DOWNLOAD=false)") from exc
 
 
 @worker_process_init.connect

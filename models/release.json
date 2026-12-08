@@ -1,0 +1,10 @@
+{
+  "version": "models-v1",
+  "asset": "liveness-models-v1.tar.gz",
+  "size": 121436923,
+  "sha256": "ab76225f9c70b9c26422965b7bcbce6b77a706db3b364d1eccf985856bff082c",
+  "files": {
+    "densenet121_focal_model_epoch_best.pth": 28317746,
+    "se_resnext50_focal_model_epoch_best.pth": 102398347
+  }
+}
